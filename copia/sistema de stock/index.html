@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlfaControl — Sistema de Stock</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Iconos -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Fuentes -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ===== PANTALLA DE LOGIN ===== -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-icon">🍪</div>
+      <h2>BhControl</h2>
+      <p class="login-subtitle">Sistema de Stock</p>
+      <div class="form-group">
+        <label for="loginPassword">Contraseña</label>
+        <input type="password" id="loginPassword" placeholder="Ingresá tu contraseña" />
+      </div>
+      <p id="loginError" class="login-error hidden">Contraseña incorrecta</p>
+      <button id="btnLogin" class="btn btn-primary btn-block">Ingresar</button>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ===== MODAL DE CONFIRMACIÓN ===== -->
+  <div id="confirmModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <h3 id="confirmTitle">¿Estás seguro?</h3>
+      <p id="confirmMsg">Esta acción no se puede deshacer.</p>
+      <div class="modal-actions">
+        <button id="confirmCancel" class="btn btn-ghost">Cancelar</button>
+        <button id="confirmOk" class="btn btn-danger">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL EDITAR PRODUCTO ===== -->
+  <div id="editModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3><i class="fa-solid fa-pen-to-square"></i> Editar Producto</h3>
+      <div class="form-group">
+        <label>Nombre / Tipo</label>
+        <input type="text" id="editNombre" placeholder="Ej: Alfajor de Maicena" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Precio ($)</label>
+          <input type="number" id="editPrecio" min="0" step="0.01" placeholder="0.00" />
+        </div>
+        <div class="form-group">
+          <label>Stock</label>
+          <input type="number" id="editStock" min="0" placeholder="0" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="editCancel" class="btn btn-ghost">Cancelar</button>
+        <button id="editSave" class="btn btn-primary">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="brand-icon">🍪</span>
+      <span class="brand-name">BhControl</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-section="dashboard">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-tab" data-section="stock">
+        <i class="fa-solid fa-boxes-stacked"></i>
+        <span>Stock</span>
+      </button>
+      <button class="nav-tab" data-section="ventas">
+        <i class="fa-solid fa-cash-register"></i>
+        <span>Ventas</span>
+      </button>
+      <button class="nav-tab" data-section="historial">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>Historial</span>
+      </button>
+    </div>
+    <div class="nav-actions">
+      <button id="themeToggle" class="btn-icon" title="Cambiar tema">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===== MOBILE TAB BAR ===== -->
+  <nav class="mobile-tabbar">
+    <button class="mob-tab active" data-section="dashboard"><i class="fa-solid fa-chart-pie"></i><span>Inicio</span></button>
+    <button class="mob-tab" data-section="stock"><i class="fa-solid fa-boxes-stacked"></i><span>Stock</span></button>
+    <button class="mob-tab" data-section="ventas"><i class="fa-solid fa-cash-register"></i><span>Ventas</span></button>
+    <button class="mob-tab" data-section="historial"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial</span></button>
+  </nav>
+
+  <!-- ===== CONTENIDO PRINCIPAL ===== -->
+  <main class="main-content">
+
+    <!-- ============================================================ -->
+    <!-- SECCIÓN: DASHBOARD                                           -->
+    <!-- ============================================================ -->
+    <section id="section-dashboard" class="section active">
+      <div class="section-header">
+        <h1>Dashboard <span class="badge-live">en vivo</span></h1>
+        <p>Resumen de tu negocio de alfajores</p>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-ventas">
+          <div class="kpi-icon"><i class="fa-solid fa-bag-shopping"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Unidades Vendidas</span>
+            <span class="kpi-value" id="kpiUnidades">0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-dinero">
+          <div class="kpi-icon"><i class="fa-solid fa-dollar-sign"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Dinero Generado</span>
+            <span class="kpi-value" id="kpiDinero">$0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-stock">
+          <div class="kpi-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Stock Total</span>
+            <span class="kpi-value" id="kpiStock">0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-top">
+          <div class="kpi-icon"><i class="fa-solid fa-trophy"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Más Vendido</span>
+            <span class="kpi-value kpi-value-sm" id="kpiTop">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRÁFICOS -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3><i class="fa-solid fa-chart-bar"></i> Ventas por Producto</h3>
+          <div class="chart-wrapper">
+            <canvas id="chartVentas"></canvas>
+            <p id="chartVentasEmpty" class="chart-empty hidden">Sin datos de ventas aún</p>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3><i class="fa-solid fa-chart-pie"></i> Distribución de Stock</h3>
+          <div class="chart-wrapper chart-wrapper-pie">
+            <canvas id="chartStock"></canvas>
+            <p id="chartStockEmpty" class="chart-empty hidden">Sin productos en stock</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTAS DE STOCK BAJO -->
+      <div class="card" id="alertasCard">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-bell"></i> Alertas de Stock Bajo</h3>
+        </div>
+        <div id="alertasList">
+          <p class="empty-state">✅ Todo el stock está en buen nivel</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECCIÓN: STOCK                                               -->
+    <!-- ============================================================ -->
+    <section id="section-stock" class="section">
+      <div class="section-header">
+        <h1>Gestión de Stock</h1>
+        <p>Administrá tus productos y cantidades disponibles</p>
+      </div>
+
+      <!-- FORMULARIO AGREGAR PRODUCTO -->
+      <div class="card form-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-plus-circle"></i> Agregar Nuevo Producto</h3>
+        </div>
+        <div class="form-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prodNombre">Nombre / Tipo de Alfajor</label>
+              <input type="text" id="prodNombre" placeholder="Ej: Alfajor de Maicena con DDL" />
+            </div>
+            <div class="form-group form-group-sm">
+              <label for="prodPrecio">Precio ($)</label>
+              <input type="number" id="prodPrecio" min="0" step="0.01" placeholder="0.00" />
+            </div>
+            <div class="form-group form-group-sm">
+              <label for="prodStock">Cantidad Inicial</label>
+              <input type="number" id="prodStock" min="0" placeholder="0" />
+            </div>
+          </div>
+          <button id="btnAgregarProd" class="btn btn-primary btn-block">
+            <i class="fa-solid fa-plus"></i> Agregar Producto
+          </button>
+        </div>
+      </div>
+
+      <!-- BUSCADOR Y FILTROS -->
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <i class="fa-solid fa-search search-icon"></i>
+          <input type="text" id="searchStock" placeholder="Buscar producto..." />
+        </div>
+        <div class="filter-chips">
+          <button class="chip active" data-filter="all">Todos</button>
+          <button class="chip" data-filter="ok">Stock OK</button>
+          <button class="chip" data-filter="low">Stock Bajo</button>
+          <button class="chip" data-filter="empty">Sin Stock</button>
+        </div>
+      </div>
+
+      <!-- TABLA DE PRODUCTOS -->
+      <div class="card table-card">
+        <div id="productosEmpty" class="empty-state hidden">
+          <i class="fa-solid fa-box-open"></i>
+          <p>No hay productos. ¡Agregá el primero!</p>
+        </div>
+        <div class="table-responsive" id="productosTableWrap">
+          <table class="tabla-moderna" id="tablaProductos">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyProductos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECCIÓN: VENTAS                                              -->
+    <!-- ============================================================ -->
+    <section id="section-ventas" class="section">
+      <div class="section-header">
+        <h1>Registrar Venta</h1>
+        <p>Cargá una nueva venta y el stock se actualiza automáticamente</p>
+      </div>
+
+      <div class="ventas-layout">
+        <!-- FORMULARIO VENTA -->
+        <div class="card form-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-cash-register"></i> Nueva Venta</h3>
+          </div>
+          <div class="form-body">
+            <div class="form-group">
+              <label for="ventaComprador">Nombre del Comprador</label>
+              <input type="text" id="ventaComprador" placeholder="Ej: María González" />
+            </div>
+            <div class="form-group">
+              <label for="ventaProducto">Producto</label>
+              <select id="ventaProducto">
+                <option value="">— Seleccioná un producto —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ventaCantidad">Cantidad</label>
+              <div class="qty-input">
+                <button class="qty-btn" id="qtyMinus"><i class="fa-solid fa-minus"></i></button>
+                <input type="number" id="ventaCantidad" value="1" min="1" />
+                <button class="qty-btn" id="qtyPlus"><i class="fa-solid fa-plus"></i></button>
+              </div>
+              <small id="stockDisponible" class="stock-hint"></small>
+            </div>
+            <div class="venta-preview" id="ventaPreview">
+              <div class="preview-row">
+                <span>Producto</span>
+                <span id="prevProducto">—</span>
+              </div>
+              <div class="preview-row">
+                <span>Cantidad</span>
+                <span id="prevCantidad">—</span>
+              </div>
+              <div class="preview-row preview-total">
+                <span>Total</span>
+                <span id="prevTotal">$0.00</span>
+              </div>
+            </div>
+            <button id="btnRegistrarVenta" class="btn btn-success btn-block">
+              <i class="fa-solid fa-check-circle"></i> Confirmar Venta
+            </button>
+          </div>
+        </div>
+
+        <!-- RESUMEN RÁPIDO STOCK -->
+        <div class="card stock-quick-view">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-eye"></i> Stock Disponible</h3>
+          </div>
+          <div id="stockQuickList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECCIÓN: HISTORIAL                                           -->
+    <!-- ============================================================ -->
+    <section id="section-historial" class="section">
+      <div class="section-header">
+        <h1>Historial de Ventas</h1>
+        <p>Registro completo de todas las transacciones</p>
+      </div>
+
+      <!-- RESUMEN FINANCIERO -->
+      <div class="finanzas-card card">
+        <div class="finanzas-row">
+          <div class="finanzas-item">
+            <i class="fa-solid fa-money-bill-wave"></i>
+            <div>
+              <span class="fin-label">Total Recaudado</span>
+              <span class="fin-value" id="finTotal">$0.00</span>
+            </div>
+          </div>
+          <div class="finanzas-item">
+            <i class="fa-solid fa-receipt"></i>
+            <div>
+              <span class="fin-label">Nº de Ventas</span>
+              <span class="fin-value" id="finNumVentas">0</span>
+            </div>
+          </div>
+          <div class="finanzas-item">
+            <i class="fa-solid fa-calculator"></i>
+            <div>
+              <span class="fin-label">Ticket Promedio</span>
+              <span class="fin-value" id="finTicket">$0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUSCADOR HISTORIAL -->
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <i class="fa-solid fa-search search-icon"></i>
+          <input type="text" id="searchHistorial" placeholder="Buscar por comprador o producto..." />
+        </div>
+        <button id="btnLimpiarHistorial" class="btn btn-danger-outline">
+          <i class="fa-solid fa-trash"></i> Limpiar Historial
+        </button>
+      </div>
+
+      <!-- TABLA HISTORIAL -->
+      <div class="card table-card">
+        <div id="historialEmpty" class="empty-state">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <p>No hay ventas registradas todavía</p>
+        </div>
+        <div class="table-responsive hidden" id="historialTableWrap">
+          <table class="tabla-moderna" id="tablaHistorial">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Comprador</th>
+                <th>Producto</th>
+                <th>Cant.</th>
+                <th>Precio Unit.</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHistorial"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="pag.js"></script>
+</body>
+</html> 
